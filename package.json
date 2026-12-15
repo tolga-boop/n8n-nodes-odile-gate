@@ -1,0 +1,60 @@
+{
+  "name": "n8n-nodes-odile-gate",
+  "version": "0.1.0",
+  "description": "Odile Gate for n8n. Run scoped API requests, check approvals, and resume an approved action with its original idempotency key.",
+  "keywords": [
+    "n8n-community-node-package",
+    "odile-gate",
+    "approvals",
+    "api-gateway"
+  ],
+  "license": "MIT",
+  "homepage": "https://gate.odilelabs.com",
+  "author": {
+    "name": "Odile Labs",
+    "email": "hello@odilelabs.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tolga-boop/n8n-nodes-odile-gate.git"
+  },
+  "engines": {
+    "node": ">=20.15"
+  },
+  "main": "index.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease",
+    "test": "node --test test/*.test.cjs"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/OdileGateApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/OdileGate/OdileGate.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "^1.5.5",
+    "@types/node": "^22.0.0",
+    "eslint": "^9.39.4",
+    "n8n-workflow": "^2.16.0",
+    "prettier": "^3.8.3",
+    "release-it": "^21.2.0",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

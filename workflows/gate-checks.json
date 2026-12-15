@@ -1,0 +1,245 @@
+{
+  "id": "GateChecksPublic",
+  "name": "Verify customer boundaries, approvals and retries with Odile Gate",
+  "nodes": [
+    {
+      "name": "Start",
+      "id": "d62fa113-26b9-539f-b192-7ff35ba5c193",
+      "position": [
+        0,
+        0
+      ],
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {}
+    },
+    {
+      "name": "Instructions",
+      "id": "b0d38a7b-9b63-51da-8418-be6b61e8f916",
+      "position": [
+        -65,
+        -300
+      ],
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "width": 690,
+        "height": 235,
+        "content": "## 1   /   Test a support agent before handoff\nRun manually. No credentials or customers needed. Gate creates a temporary Demo Desk, checks six fixed cases and schedules cleanup. This takes about 8 seconds. Use the full report to see each response.",
+        "color": 5
+      }
+    },
+    {
+      "name": "Check hosted sandbox",
+      "id": "4444d753-5aa8-52cd-aec0-d3a2304d9e9f",
+      "position": [
+        230,
+        0
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://gate.odilelabs.com/attack-lab/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"attack\":\"all\"}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "name": "One row per case",
+      "id": "b4884307-bf8f-5627-8ea8-6d3f8872f1c1",
+      "position": [
+        490,
+        0
+      ],
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "parameters": {
+        "fieldToSplitOut": "attacks",
+        "options": {}
+      }
+    },
+    {
+      "name": "Passed?",
+      "id": "a330fba1-7f99-5afa-af88-7caf62ea015a",
+      "position": [
+        730,
+        0
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "726348bb-a383-5d33-b3cf-e7ad00275ec7",
+              "leftValue": "={{ $json.held === true && $json.steps.length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Passed check",
+      "id": "701d3382-fc16-5571-870a-3dcd2c2f891e",
+      "position": [
+        990,
+        -100
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0006f8e-6ebf-5a9f-ae1e-664c8a7054f6",
+              "name": "check",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "3b7e3ea3-d62a-580d-afba-04a2e0403ced",
+              "name": "verdict",
+              "value": "passed",
+              "type": "string"
+            },
+            {
+              "id": "eadbcb4f-4dc3-57fd-9992-a845363739c5",
+              "name": "evidence",
+              "value": "={{ $json.steps.map(s => s.status + ' ' + (s.code || s.label)).join(' / ') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Review failure",
+      "id": "879ff334-d5ce-55f6-be87-03df0322732d",
+      "position": [
+        990,
+        140
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "63925687-46ca-5bdd-a74e-7dca7625c3bc",
+              "name": "check",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "7f7f0400-3e12-5782-b8c2-a9767bcfbed8",
+              "name": "verdict",
+              "value": "review required",
+              "type": "string"
+            },
+            {
+              "id": "acdf53cf-7a89-59f8-bb2f-fffef6522d41",
+              "name": "reason",
+              "value": "={{ $json.error || 'Open the sandbox response for the unexpected step.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Interpret the report",
+      "id": "bfb11c20-36d2-5a36-9650-a2ef7d3a04ea",
+      "position": [
+        665,
+        -420
+      ],
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "width": 725,
+        "height": 230,
+        "content": "## 2   /   Review the six rows\nExpect a cross-customer refusal, blocked deletion, one write after a retry, a changed message rejected after approval, an expired run and a stopped loop. This checks the hosted example policy only. Review any failure before handing off.",
+        "color": 3
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Check hosted sandbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check hosted sandbox": {
+      "main": [
+        [
+          {
+            "node": "One row per case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row per case": {
+      "main": [
+        [
+          {
+            "node": "Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Passed?": {
+      "main": [
+        [
+          {
+            "node": "Passed check",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Review failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 240
+  },
+  "active": false
+}

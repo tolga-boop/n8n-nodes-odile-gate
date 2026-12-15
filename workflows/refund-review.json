@@ -1,0 +1,763 @@
+{
+  "id": "GateRefundPublic",
+  "name": "Require approval for a refund review ticket with Odile Gate",
+  "nodes": [
+    {
+      "name": "Start",
+      "id": "d62fa113-26b9-539f-b192-7ff35ba5c193",
+      "position": [
+        0,
+        0
+      ],
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {}
+    },
+    {
+      "name": "Read ticket",
+      "id": "7ad0f845-4ca9-5f64-abef-998264ea2951",
+      "position": [
+        225,
+        0
+      ],
+      "type": "n8n-nodes-odile-gate.odileGate",
+      "typeVersion": 1,
+      "parameters": {
+        "operation": "read",
+        "path": "/customers/A/tickets/1"
+      }
+    },
+    {
+      "name": "Correct ticket?",
+      "id": "918dab22-3af0-5c7e-bb1e-ed1bace1a8cc",
+      "position": [
+        450,
+        0
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1630ec2-9f20-5b60-99d1-3b8a037f1359",
+              "leftValue": "={{ $json.statusCode === 200 && $json.body.id === 1 && $json.body.customer === 'A' && $json.body.labels.length === 0 && $json.body.writes === 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Hold ticket update",
+      "id": "831efb64-3697-5092-b9cf-80e4d3c8c228",
+      "position": [
+        680,
+        0
+      ],
+      "type": "n8n-nodes-odile-gate.odileGate",
+      "typeVersion": 1,
+      "parameters": {
+        "operation": "request",
+        "path": "/customers/A/tickets/1",
+        "method": "PATCH",
+        "payload": "{\"priority\":\"high\",\"labels\":[\"refund-review\",\"USD-5000\"]}",
+        "requestId": "={{ 'review-1042-' + $execution.id }}"
+      }
+    },
+    {
+      "name": "Held?",
+      "id": "28a82821-a67f-5dee-8178-9084f406ffd5",
+      "position": [
+        900,
+        0
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "32339583-09fd-50c7-9709-b930a26ece8d",
+              "leftValue": "={{ $json.statusCode === 202 && $json.body.outcome === 'approval_required' && !!$json.body.action_id }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Read decision",
+      "id": "d4e36875-e48d-51b9-a5cb-dbb8e25c1fcd",
+      "position": [
+        1120,
+        0
+      ],
+      "type": "n8n-nodes-odile-gate.odileGate",
+      "typeVersion": 1,
+      "parameters": {
+        "operation": "status",
+        "actionId": "={{ $('Hold ticket update').first().json.body.action_id }}"
+      }
+    },
+    {
+      "name": "Pending?",
+      "id": "d36312b9-4aed-537e-9d64-a00d2913ca94",
+      "position": [
+        1350,
+        0
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "daa85ea0-90f7-503b-beb2-c1499c5f31fb",
+              "leftValue": "={{ $json.statusCode === 200 && $json.body.state === 'pending' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Still in time?",
+      "id": "3a6d9209-5eb2-5fa6-a3e4-0790f720277f",
+      "position": [
+        1580,
+        -230
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ac9bb9af-08f3-54d8-a6ce-32434c85ca0d",
+              "leftValue": "={{ $runIndex < 30 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Wait five seconds",
+      "id": "dac2c30b-a476-544d-9094-02f5e7716222",
+      "position": [
+        1130,
+        -250
+      ],
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      }
+    },
+    {
+      "name": "Stop waiting",
+      "id": "795f0515-3e88-5168-bf14-c9e8cace0040",
+      "position": [
+        1830,
+        -260
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7bf79c4a-cae1-5310-aba5-48543b678019",
+              "name": "outcome",
+              "value": "timed_out",
+              "type": "string"
+            },
+            {
+              "id": "91a90227-9a6d-5980-ae66-6cb39df72255",
+              "name": "action",
+              "value": "={{ $('Hold ticket update').first().json.body.action_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Approved?",
+      "id": "fd2cb873-85cb-57e1-9d50-679fa0e36d30",
+      "position": [
+        1590,
+        110
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "703cbf28-0200-5d75-8e66-f78f10f7609b",
+              "leftValue": "={{ $json.statusCode === 200 && $json.body.state === 'approved' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Rejected?",
+      "id": "daa26c72-7b90-5a81-94bb-0fc6866c33e8",
+      "position": [
+        1840,
+        415
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1f36282b-1261-5b0a-8eeb-097d31190b86",
+              "leftValue": "={{ $json.statusCode === 200 && $json.body.state === 'rejected' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Leave unchanged",
+      "id": "27b38022-4dbb-5852-9629-b554a6a8dfde",
+      "position": [
+        2080,
+        415
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "17172897-ae7d-5440-8126-c1a62929af7f",
+              "name": "outcome",
+              "value": "rejected",
+              "type": "string"
+            },
+            {
+              "id": "c1b28b8e-733a-5ef4-b448-6650fa3d84ee",
+              "name": "action",
+              "value": "={{ $('Hold ticket update').first().json.body.action_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Resume unchanged",
+      "id": "530f9116-551a-5dc1-86c6-27ef79bf3b31",
+      "position": [
+        1830,
+        70
+      ],
+      "type": "n8n-nodes-odile-gate.odileGate",
+      "typeVersion": 1,
+      "parameters": {
+        "operation": "resume",
+        "path": "/customers/A/tickets/1",
+        "method": "PATCH",
+        "payload": "{\"priority\":\"high\",\"labels\":[\"refund-review\",\"USD-5000\"]}",
+        "requestId": "={{ 'review-1042-' + $execution.id }}",
+        "actionId": "={{ $('Hold ticket update').first().json.body.action_id }}"
+      }
+    },
+    {
+      "name": "Update accepted?",
+      "id": "b6ab003f-316c-5ddd-91d6-951dfbcc550d",
+      "position": [
+        2050,
+        70
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bdb317d8-dfa0-5b90-abe0-d972f6143e57",
+              "leftValue": "={{ $json.statusCode === 200 && $json.body.writes === 1 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Read back ticket",
+      "id": "02c28c62-6d62-5aae-bb55-fa4dde0d43d0",
+      "position": [
+        2290,
+        70
+      ],
+      "type": "n8n-nodes-odile-gate.odileGate",
+      "typeVersion": 1,
+      "parameters": {
+        "operation": "read",
+        "path": "/customers/A/tickets/1"
+      }
+    },
+    {
+      "name": "Verified?",
+      "id": "e13a6146-7f55-55ea-b865-8e0fd82312ee",
+      "position": [
+        2510,
+        70
+      ],
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2d553399-bf1c-5ddd-ab31-c20d13757f0d",
+              "leftValue": "={{ $json.statusCode === 200 && $json.body.customer === 'A' && $json.body.id === 1 && $json.body.writes === 1 && $json.body.priority === 'high' && $json.body.labels.includes('refund-review') && $json.body.labels.includes('USD-5000') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "One verified update",
+      "id": "7faee88c-b00c-53fc-97e2-cc49a4b62c5c",
+      "position": [
+        2740,
+        70
+      ],
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d527f9e4-9ea7-56ff-818e-b08004560136",
+              "name": "outcome",
+              "value": "ticket_updated_once",
+              "type": "string"
+            },
+            {
+              "id": "b1ed428a-608c-55ea-888b-ae44b33c90e3",
+              "name": "action",
+              "value": "={{ $('Hold ticket update').first().json.body.action_id }}",
+              "type": "string"
+            },
+            {
+              "id": "1bf532bf-e229-5d24-be0b-f88344f056c8",
+              "name": "summary",
+              "value": "Refund review recorded. No money moved.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Investigate",
+      "id": "0b8edf44-0a0f-5534-9667-4332c9e631cf",
+      "position": [
+        1200,
+        535
+      ],
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "Unexpected ticket or Gate response. Inspect the action and ticket before retrying. Use a fresh Demo Desk ticket for this template."
+      }
+    },
+    {
+      "name": "Set up",
+      "id": "838d7ce6-c93d-5d2f-9d6c-0cd645d64567",
+      "position": [
+        -55,
+        -340
+      ],
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "width": 920,
+        "height": 270,
+        "content": "## 1   /   Review a fictional $5,000 refund request\nUse a fresh Gate Demo Desk. Connect one Odile Gate API credential to all five Gate nodes. Allow GET and require approval for PATCH on /customers/A/tickets/1. Use a new scoped run. The workflow only labels a pristine test ticket. It never pays a refund.",
+        "color": 5
+      }
+    },
+    {
+      "name": "Approval",
+      "id": "02b7f0ef-e139-59cc-87fe-96a0c88e0624",
+      "position": [
+        925,
+        -570
+      ],
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "width": 1090,
+        "height": 225,
+        "content": "## 2   /   Decide outside n8n\nHave the designated reviewer approve or reject the exact ticket change in Gate. n8n polls for about 150 seconds. Timing out stops this workflow but leaves the Gate action pending until rejected or expired. Do not launch concurrent reviews.",
+        "color": 4
+      }
+    },
+    {
+      "name": "Read back",
+      "id": "c76b7e33-6e9e-5690-9c75-28ee7e521046",
+      "position": [
+        2040,
+        -275
+      ],
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "width": 920,
+        "height": 245,
+        "content": "## 3   /   Verify the destination\nOnly approval resumes the same body, method, action ID and idempotency key. The final read checks both labels and the write count. If delivery is uncertain, reconcile before retrying. A new execution is a different request.",
+        "color": 3
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read ticket": {
+      "main": [
+        [
+          {
+            "node": "Correct ticket?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Correct ticket?": {
+      "main": [
+        [
+          {
+            "node": "Hold ticket update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Investigate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hold ticket update": {
+      "main": [
+        [
+          {
+            "node": "Held?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Held?": {
+      "main": [
+        [
+          {
+            "node": "Read decision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Investigate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read decision": {
+      "main": [
+        [
+          {
+            "node": "Pending?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pending?": {
+      "main": [
+        [
+          {
+            "node": "Still in time?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still in time?": {
+      "main": [
+        [
+          {
+            "node": "Wait five seconds",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop waiting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait five seconds": {
+      "main": [
+        [
+          {
+            "node": "Read decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Resume unchanged",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejected?": {
+      "main": [
+        [
+          {
+            "node": "Leave unchanged",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Investigate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resume unchanged": {
+      "main": [
+        [
+          {
+            "node": "Update accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update accepted?": {
+      "main": [
+        [
+          {
+            "node": "Read back ticket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Investigate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read back ticket": {
+      "main": [
+        [
+          {
+            "node": "Verified?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verified?": {
+      "main": [
+        [
+          {
+            "node": "One verified update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Investigate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 240
+  },
+  "active": false
+}

@@ -1,0 +1,112 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { OdileGate } = require('../dist/nodes/OdileGate/OdileGate.node.js');
+const gate = new OdileGate();
+const input = {
+	operation: 'request',
+	method: 'PATCH',
+	path: '/customers/A/tickets/1',
+	requestId: 'a-101',
+	payload: '{"priority":"high"}',
+};
+function fixture(edit = {}, approved = true) {
+	const seen = [];
+	const send = async (opts) => {
+		seen.push(opts);
+		assert.equal(opts.disableFollowRedirect, true);
+		assert.equal(new URL(opts.url).origin, 'https://gate.odilelabs.com');
+		if (opts.url.endsWith('/_gate/run'))
+			return {
+				statusCode: 200,
+				body: {
+					state: 'active',
+					actions: [
+						{ rule: 'PATCH ' + input.path, approval_required: approved },
+					],
+				},
+			};
+		if (opts.url.endsWith('/attack-lab/run'))
+			return { statusCode: 200, body: { attacks: [] } };
+		if (opts.headers['X-Odile-Action'])
+			return {
+				statusCode: 409,
+				headers: { 'x-gate-refused': 'already_executed' },
+				body: {},
+			};
+		return {
+			statusCode: 202,
+			body: {
+				outcome: 'approval_required',
+				action_id: 'act_' + '1'.repeat(16),
+			},
+		};
+	};
+	const context = {
+		getNode: () => ({ name: 'Gate', type: 'odileGate' }),
+		getInputData: () => [{}],
+		getNodeParameter: (k) => ({ ...input, ...edit })[k],
+		continueOnFail: () => false,
+		getCredentials: async () => ({
+			projectId: 'p' + 'a'.repeat(24),
+			apiKey: 'gk_fixture',
+			runToken: 'gr_fixture',
+		}),
+		helpers: {
+			httpRequest: send,
+			httpRequestWithAuthentication: async (name, opts) => {
+				assert.equal(name, 'odileGateApi');
+				return send(opts);
+			},
+		},
+	};
+	return { seen, context, execute: () => gate.execute.call(context) };
+}
+test('hold preflight and stable key', async () => {
+	const f = fixture();
+	const [[{ json }]] = await f.execute();
+	assert.equal(json.statusCode, 202);
+	assert.equal(f.seen.length, 2);
+	assert.equal(f.seen[1].headers['Idempotency-Key'], input.requestId);
+	assert.deepEqual(f.seen[1].body, { priority: 'high' });
+});
+test('unprotected rule stops before write', async () => {
+	const f = fixture({}, false);
+	await assert.rejects(f.execute(), /approval-required/);
+	assert.equal(f.seen.length, 1);
+});
+test('resume passes action and refusal through', async () => {
+	const actionId = 'act_' + 'a'.repeat(16);
+	const f = fixture({ operation: 'resume', actionId });
+	const [[{ json }]] = await f.execute();
+	assert.equal(json.reason, 'already_executed');
+	assert.equal(f.seen[1].headers['X-Odile-Action'], actionId);
+});
+for (const edit of [
+	{ path: 'https://example.com' },
+	{ path: '/a/../b' },
+	{ path: '/_gate/run' },
+	{ path: '//x' },
+	{ payload: '[]' },
+	{ method: 'DELETE' },
+	{ requestId: '' },
+	{ operation: 'status', actionId: 'anything' },
+]) {
+	test('fails closed ' + JSON.stringify(edit), async () => {
+		const f = fixture(edit);
+		await assert.rejects(f.execute());
+		assert.equal(f.seen.length, 0);
+	});
+}
+test('public sandbox uses no credential and requires six results', async () => {
+	const f = fixture({ operation: 'demo' });
+	f.context.getCredentials = () => assert.fail('credentials requested');
+	const [[{ json }]] = await f.execute();
+	assert.equal(json.passed, false);
+});
+test('transport errors do not forward request details', async () => {
+	const f = fixture();
+	f.context.helpers.httpRequestWithAuthentication = () => {
+		throw Error('SENSITIVE');
+	};
+	await assert.rejects(f.execute(), (e) => !e.message.includes('SENSITIVE'));
+});
