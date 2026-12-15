@@ -58,3 +58,9 @@ Only use literal, non-overlapping approval rules. No query strings, custom hosts
 ## Development
 
 Run `npm ci`, `npm run build`, `npm run lint` and `npm test`. The local tests use fixtures. The example workflows call the hosted service. MIT license.
+
+## Approval workflow using built-in nodes
+
+[Import refund-review-core.json](https://raw.githubusercontent.com/tolga-boop/n8n-nodes-odile-gate/main/workflows/refund-review-core.json) if you cannot install a community node. It uses the same fresh Demo Desk and separate reviewer described above. Give this run exactly the two actions shown. Enter the project ID in **Project settings**. Use a single n8n **Custom Auth** credential for all six HTTP Request nodes. In the credential editor, configure a JSON object with a `headers` object containing `Authorization` (Bearer followed by a space and the scoped app key) and `X-Odile-Run` (the current run token). Keep these values out of the workflow JSON.
+
+Tested on n8n 2.39.8 against hosted Gate. Rejection left zero writes. After approval, the destination showed one ticket update with both labels. Tests used a scripted reviewer with a separate Gate approver identity. n8n Cloud was not tested directly.
