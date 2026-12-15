@@ -19,7 +19,7 @@ This is a community package. The Gate package has its own release and verificati
 ```sh
 mkdir -p ~/.n8n/nodes
 cd ~/.n8n/nodes
-npm install --ignore-scripts --legacy-peer-deps https://github.com/tolga-boop/n8n-nodes-odile-gate/releases/download/v0.1.0/n8n-nodes-odile-gate-0.1.0.tgz
+npm install n8n-nodes-odile-gate
 ```
 
 Search for **Odile Gate**. Choose **Run Sandbox Checks**, or [import the dedicated node workflow](https://raw.githubusercontent.com/tolga-boop/n8n-nodes-odile-gate/main/workflows/gate-checks-node.json). Use the built-in workflow above if your instance only accepts verified packages.

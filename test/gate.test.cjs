@@ -110,3 +110,21 @@ test('transport errors do not forward request details', async () => {
 	};
 	await assert.rejects(f.execute(), (e) => !e.message.includes('SENSITIVE'));
 });
+
+test('approval operations require a method and the installation guide uses npm', () => {
+	const method = gate.description.properties.find((p) => p.name === 'method');
+	assert.equal(method.required, true);
+	assert.deepEqual(method.displayOptions.show.operation, ['request', 'resume']);
+	const readme = require('node:fs').readFileSync(require.resolve('../README.md'), 'utf8');
+	assert.match(readme, /^npm install n8n-nodes-odile-gate$/m);
+	assert.doesNotMatch(readme, /n8n-nodes-odile-gate-.*\.tgz/);
+});
+
+test('the core approval template explains setup, decisions and verification', () => {
+	const flow = require('../workflows/refund-review-core.json');
+	const notes = flow.nodes.filter((n) => n.type === 'n8n-nodes-base.stickyNote');
+	assert.ok(notes.length >= 6);
+	assert.ok(notes.some((n) => n.parameters.content.startsWith('# Start here')));
+	assert.ok(notes.every((n) => n.parameters.content.length > 100));
+	assert.ok(flow.nodes.every((n) => !n.credentials));
+});

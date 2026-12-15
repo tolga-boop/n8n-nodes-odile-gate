@@ -77,6 +77,7 @@ export class OdileGate implements INodeType {
 			{
 				displayName: 'Method',
 				name: 'method',
+				required: true,
 				type: 'options',
 				default: 'PATCH',
 				options: [

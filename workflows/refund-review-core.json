@@ -590,15 +590,15 @@
       "name": "Set up",
       "id": "838d7ce6-c93d-5d2f-9d6c-0cd645d64567",
       "position": [
-        -55,
-        -340
+        -60,
+        -325
       ],
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "width": 920,
-        "height": 270,
-        "content": "## 1   /   Review a fictional $5,000 refund request\nOnly a fresh ticket qualifies. The policy check stops a run that lacks a required review. A successful run only marks the ticket for refund review. It never pays a refund.\n\nUse a new Demo Desk after success. A new execution has a new idempotency key. Run one review at a time.",
+        "content": "## 1 • Check the run before requesting a change\n\nThe first branch stops if the active run does not require review for this ticket. The next check confirms the ticket belongs to customer A.\n\n**Hold ticket update** asks Gate to add two labels and raise the priority. Expect HTTP 202 and a pending action ID. The ticket should still show zero writes.",
+        "width": 1050,
+        "height": 565,
         "color": 5
       }
     },
@@ -606,15 +606,15 @@
       "name": "Approval",
       "id": "02b7f0ef-e139-59cc-87fe-96a0c88e0624",
       "position": [
-        925,
-        -570
+        1010,
+        -610
       ],
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "width": 1090,
-        "height": 225,
-        "content": "## 2   /   Decide outside n8n\nHave the designated reviewer approve or reject the exact ticket change in Gate. n8n polls for about 150 seconds. Timing out stops this workflow but leaves the Gate action pending until rejected or expired. Do not launch concurrent reviews.",
+        "content": "## 2 • Decide in Gate while n8n waits\n\nUse the separate reviewer account to approve or reject the exact change. The workflow checks the same action every five seconds for about 150 seconds.\n\nA timeout stops polling. It leaves the request pending in Gate until rejection or expiry. Check it before starting another run.",
+        "width": 1000,
+        "height": 550,
         "color": 4
       }
     },
@@ -622,15 +622,15 @@
       "name": "Read back",
       "id": "c76b7e33-6e9e-5690-9c75-28ee7e521046",
       "position": [
-        2040,
+        2025,
         -275
       ],
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "width": 920,
-        "height": 245,
-        "content": "## 3   /   Verify the destination\nOnly approval resumes the same body, method, action ID and idempotency key. The final read checks both labels and the write count. If delivery is uncertain, reconcile before retrying. A new execution is a different request.",
+        "content": "## 4 • Verify one update\n\nAfter the PATCH succeeds, a separate GET must show customer A, ticket 1, both review labels and exactly one write. **One verified update** is the success path.\n\nIf the response is uncertain, check the ticket before retrying. A new execution creates a new idempotency key.",
+        "width": 955,
+        "height": 555,
         "color": 3
       }
     },
@@ -725,16 +725,64 @@
       "name": "Connect Gate",
       "id": "ccd4d2d8-9b71-4a2f-bee0-122bba92ca97",
       "position": [
-        -1000,
-        -470
+        -1060,
+        -580
       ],
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "parameters": {
-        "width": 875,
-        "height": 425,
-        "content": "## Start here   /   Use Demo Desk only\nCreate a fresh sandbox at https://gate.odilelabs.com/docs#sandbox. Add a separate approver. Require runs on the app. Grant exactly GET and PATCH on /customers/A/tickets/1 with approval required for PATCH.\n\nSet your project ID in Project settings. Select the same Custom Auth credential on all six HTTP nodes. Its headers are Authorization (Bearer followed by the app key) and X-Odile-Run (run token). Never paste secrets in the canvas. Tested on n8n 2.39.8.\n\nTest rejection first. The unchanged ticket can then be used to test approval.",
-        "color": 5
+        "content": "# Start here • Review a $5,000 refund request\n\nA support agent wants to flag a fictional ticket. A reviewer decides whether the agent may change it. **No money moves.**\n\n### Set up the sandbox\n1. Create a fresh [Odile Gate Demo Desk](https://gate.odilelabs.com/docs#sandbox) and a separate approver. Require runs for the app.\n2. In the run allow only GET and PATCH on `/customers/A/tickets/1`. Require approval for PATCH.\n3. Enter the project ID in **Project settings**. Assign one Custom Auth credential to all six HTTP Request nodes. Set the Authorization header to Bearer followed by the app key and X-Odile-Run to the run token. Keep all secrets off the canvas.\n\n**Execute once**, then reject in Gate. Repeat and approve. Start with a fresh desk after a successful update.",
+        "width": 960,
+        "height": 820,
+        "color": 1
+      }
+    },
+    {
+      "id": "e9084579-2926-4805-9127-d2ed16fa9fbf",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "Resume the held action",
+      "position": [
+        1010,
+        300
+      ],
+      "parameters": {
+        "content": "## 3 • Resume only after approval\n\nRead the decision for the held action. Only an approval can reuse its action ID, method, body and idempotency key. Run one review at a time.",
+        "width": 710,
+        "height": 200,
+        "color": 6
+      }
+    },
+    {
+      "id": "718621ab-202f-457c-b5d9-4c87356d2fbd",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "Rejected review",
+      "position": [
+        1760,
+        320
+      ],
+      "parameters": {
+        "content": "## If the reviewer says no\n\n**Leave unchanged** ends the run without sending a second PATCH. Expect zero writes. You can use the same untouched ticket to test approval next.",
+        "width": 730,
+        "height": 470,
+        "color": 2
+      }
+    },
+    {
+      "id": "5ee21e53-6c69-4874-aded-10ff4bcf9f9b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "Investigate safely",
+      "position": [
+        1010,
+        735
+      ],
+      "parameters": {
+        "content": "## If a check fails\n\nInspect the last HTTP status and the action in Gate. Confirm the run is active and the ticket is unchanged before retrying. Never bypass a missing approval.",
+        "width": 710,
+        "height": 190,
+        "color": 7
       }
     }
   ],
