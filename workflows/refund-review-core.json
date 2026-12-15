@@ -138,7 +138,7 @@
           },
           "conditions": [
             {
-              "id": "32339583-09fd-50c7-9709-b930a26ece8d",
+              "id": "38c7c80d-1d77-4abc-9c4e-78eb74fedec5",
               "leftValue": "={{ $json.statusCode === 202 && $json.body.outcome === 'approval_required' && !!$json.body.action_id }}",
               "rightValue": true,
               "operator": {
@@ -375,7 +375,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "17172897-ae7d-5440-8126-c1a62929af7f",
+              "id": "c1f8bdaf-ccb0-4b82-85ac-94e9add9c1bf",
               "name": "outcome",
               "value": "rejected",
               "type": "string"
@@ -499,7 +499,8 @@
             }
           }
         }
-      }
+      },
+      "notes": "Verify the destination, including its write counter, before reporting a successful update."
     },
     {
       "name": "Verified?",
@@ -548,7 +549,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "d527f9e4-9ea7-56ff-818e-b08004560136",
+              "id": "af75e52c-f348-429c-8863-5dfadd5f7e5d",
               "name": "outcome",
               "value": "ticket_updated_once",
               "type": "string"
@@ -582,7 +583,8 @@
       "parameters": {
         "errorType": "errorMessage",
         "errorMessage": "Unexpected ticket or Gate response. Inspect the action and ticket before retrying. Use a fresh Demo Desk ticket for this template."
-      }
+      },
+      "notes": "Check the response from the previous step. If the request timed out, reconcile the ticket and action before retrying."
     },
     {
       "name": "Set up",
@@ -721,7 +723,7 @@
     },
     {
       "name": "Connect Gate",
-      "id": "2def9df0-6a69-5aa2-9675-dc5b79889694",
+      "id": "ccd4d2d8-9b71-4a2f-bee0-122bba92ca97",
       "position": [
         -1000,
         -470
@@ -730,8 +732,8 @@
       "typeVersion": 1,
       "parameters": {
         "width": 875,
-        "height": 380,
-        "content": "## Start here   /   Use Demo Desk only\nCreate a fresh sandbox at https://gate.odilelabs.com/docs#sandbox. Add a separate approver. Require runs on the app. Grant exactly GET and PATCH on /customers/A/tickets/1 with approval required for PATCH.\n\nSet your project ID in Project settings. Select the same Custom Auth credential on all six HTTP nodes. Its headers are Authorization (Bearer followed by the app key) and X-Odile-Run (run token). Never paste secrets in the canvas. Tested on n8n 2.39.8.",
+        "height": 425,
+        "content": "## Start here   /   Use Demo Desk only\nCreate a fresh sandbox at https://gate.odilelabs.com/docs#sandbox. Add a separate approver. Require runs on the app. Grant exactly GET and PATCH on /customers/A/tickets/1 with approval required for PATCH.\n\nSet your project ID in Project settings. Select the same Custom Auth credential on all six HTTP nodes. Its headers are Authorization (Bearer followed by the app key) and X-Odile-Run (run token). Never paste secrets in the canvas. Tested on n8n 2.39.8.\n\nTest rejection first. The unchanged ticket can then be used to test approval.",
         "color": 5
       }
     }
