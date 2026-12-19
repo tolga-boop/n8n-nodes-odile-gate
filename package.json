@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-odile-gate",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Odile Gate for n8n. Run scoped API requests, check approvals, and resume an approved action with its original idempotency key.",
   "keywords": [
     "n8n-community-node-package",
