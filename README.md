@@ -2,9 +2,20 @@
 
 Hold a support agent's API update for a separate reviewer, then verify the destination. The node calls [Odile Gate](https://gate.odilelabs.com) directly over HTTPS. No local server or proxy is required.
 
+## Install the verified node
+
+On n8n Cloud or a self-hosted instance, an owner or admin can install [**Odile Gate**](https://n8n.io/integrations/odile-gate/) for everyone on the instance.
+
+1. On the workflow canvas, select **+** and search for **Odile Gate**.
+2. Under **More from the community**, open the **Odile Gate** entry. Check that it’s the verified node, then select **Install**.
+
+If the entry is missing, check that **Verified community nodes** is enabled in [n8n’s instance settings](https://docs.n8n.io/integrations/community-nodes/installation/verified-install/).
+
+For a first run, choose **Run Sandbox Checks** or [import the dedicated node workflow](https://raw.githubusercontent.com/tolga-boop/n8n-nodes-odile-gate/main/workflows/gate-checks-node.json) and execute it manually. No credential is needed. Look for six passing checks on a temporary Demo Desk. If a check fails, inspect the full report before connecting your own API.
+
 ## Try the public workflow
 
-In n8n, create a workflow and select **Import from URL**. Paste this URL and run the manual trigger.
+To try Gate without installing a package, create a workflow and select **Import from URL**. Paste this URL and run the manual trigger.
 
 ```text
 https://raw.githubusercontent.com/tolga-boop/n8n-nodes-odile-gate/main/workflows/gate-checks.json
@@ -14,7 +25,7 @@ This version uses only built-in n8n nodes. No credentials or community packages 
 
 ## Install the dedicated node on self-hosted n8n
 
-This is a community package. The Gate package has its own release and verification status, separate from Odile Direct. For a self-hosted installation that permits unverified packages, run these commands as the n8n service user inside the persistent n8n user directory, then restart each n8n process. Use the matching directory if you configured a custom user folder.
+For a manual installation on a self-hosted instance, run these commands as the n8n service user inside the persistent n8n user directory, then restart each n8n process. Use the matching directory if you configured a custom user folder.
 
 ```sh
 mkdir -p ~/.n8n/nodes
@@ -22,7 +33,7 @@ cd ~/.n8n/nodes
 npm install n8n-nodes-odile-gate
 ```
 
-Search for **Odile Gate**. Choose **Run Sandbox Checks**, or [import the dedicated node workflow](https://raw.githubusercontent.com/tolga-boop/n8n-nodes-odile-gate/main/workflows/gate-checks-node.json). Use the built-in workflow above if your instance only accepts verified packages.
+After the restart, search for **Odile Gate** and choose **Run Sandbox Checks**.
 
 ## Review a $5,000 refund request on a fictional ticket
 

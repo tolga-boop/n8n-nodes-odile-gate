@@ -141,3 +141,11 @@ test('README opens with the node and carries no third-party promotion or trackin
 	assert.match(lead, /^# /m);
 	assert.doesNotMatch(lead, /\$\d|credits|budget watch/i);
 });
+
+test('README shows the verified node picker and the correct directory entry', () => {
+	const readme = require('node:fs').readFileSync(require.resolve('../README.md'), 'utf8');
+	assert.ok(readme.includes('https://n8n.io/integrations/odile-gate/'));
+	assert.ok(readme.includes('search for **Odile Gate**'));
+	assert.match(readme, /More from the community.+verified node.+Install/);
+	assert.doesNotMatch(readme, /permits unverified packages|only accepts verified packages/i);
+});
